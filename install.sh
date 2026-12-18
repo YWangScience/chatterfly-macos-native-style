@@ -10,6 +10,8 @@ BACKUP="$DATA/Chatterfly.app.orig"
 HERE="${0:A:h}"
 SUPPORTED_BUILD="13685"
 TENCENT_TEAM="88L2Q4487U"
+BUNDLE_ID="com.tencent.inputmethod.chatterfly"
+REAUTH=0
 
 DRY_RUN=0
 if [[ "$1" == "--dry-run" ]]; then DRY_RUN=1; shift; fi
@@ -47,11 +49,24 @@ if ! touch "$BIN" 2>/dev/null; then
 fi
 
 # 4. 写入补丁版并用本机签名重新签名（保留原有权限声明，不启用 hardened runtime）
+old_cdhash=$(codesign -dvvv "$APP" 2>&1 | grep '^CDHash=')
 codesign -d --entitlements "$DATA/entitlements.plist" --xml "$BACKUP" 2>/dev/null
 pkill -9 -x Chatterfly || true
 cat "$DATA/Chatterfly.patched" > "$BIN"
 codesign --force --sign - --entitlements "$DATA/entitlements.plist" "$APP"
 codesign --verify "$APP"
+new_cdhash=$(codesign -dvvv "$APP" 2>&1 | grep '^CDHash=')
+
+# 5. 签名变了：旧的隐私授权（麦克风、通讯录等）对新签名无效，清掉让系统重新询问
+if [[ "$old_cdhash" != "$new_cdhash" ]]; then
+  tccutil reset All "$BUNDLE_ID" >/dev/null
+  REAUTH=1
+fi
 pkill -9 -x Chatterfly || true
 echo "完成。输入法已重启，打几个拼音看看效果。"
+if (( REAUTH )); then
+  echo "签名已改变，旧授权已清除。需要时请重新授权："
+  echo "  麦克风：使用一次语音输入，在弹窗中点“允许”"
+  echo "  其他（通讯录、辅助功能、自动化）：系统设置 → 隐私与安全性"
+fi
 echo "恢复原版: zsh \"$HERE/restore.sh\""

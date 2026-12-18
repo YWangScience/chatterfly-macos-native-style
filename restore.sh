@@ -14,4 +14,7 @@ fi
 pkill -9 -x Chatterfly || true
 ditto "$BACKUP" "$APP"
 codesign --verify "$APP" && echo "已恢复原版（腾讯签名有效）"
+# 签名变回腾讯原版，给补丁版的授权不再有效，清掉让系统重新询问
+tccutil reset All com.tencent.inputmethod.chatterfly >/dev/null
 pkill -9 -x Chatterfly || true
+echo "旧授权已清除。需要时请重新授权：麦克风（使用一次语音输入），其他见 系统设置 → 隐私与安全性"
