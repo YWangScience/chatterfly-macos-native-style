@@ -1,0 +1,8 @@
+# 不要提交任何 Chatterfly 的程序或备份
+*.app/
+Chatterfly
+Chatterfly.patched
+*.orig
+entitlements.plist
+.DS_Store
+__pycache__/
